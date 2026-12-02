@@ -14,7 +14,7 @@ with an API token (see [Bitbucket](#bitbucket)).
 
 ## Install
 
-Needs Go 1.26 or later (`go.mod` asks for 1.26.2; with the default
+Needs Go 1.27 or later (`go.mod` asks for 1.27.1; with the default
 `GOTOOLCHAIN=auto`, an older Go fetches it).
 
 ```sh
