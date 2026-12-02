@@ -50,7 +50,7 @@ func (blankCode) Log(context.Context, string, string, int) (string, error) {
 	return "", errors.New("no")
 }
 
-func TestSShowsTheSummaryOfTheFileUnderTheCursorBesideTheDiff(t *testing.T) {
+func TestSShowsTheSummaryOfTheFileUnderTheCursorAboveTheDiff(t *testing.T) {
 	// given
 	// ... a PR on the Diff tab with no reading order yet, Jev judging c.go to read, a.go to skim and b.go generated
 	judge := cOrder()
@@ -63,10 +63,13 @@ func TestSShowsTheSummaryOfTheFileUnderTheCursorBesideTheDiff(t *testing.T) {
 	press(m, "S")
 
 	// then
-	// ... the reading order ran first, and the split shows the summary of c.go, the first file to read
+	// ... the reading order ran first, and the summary of c.go, the first file to read, sits above its diff
 	view := func() string { return ansi.Strip(m.diffView(120, 30)) }
-	if !strings.Contains(view(), "c.go now caps retries") {
-		t.Errorf("no summary of c.go:\n%s", view())
+	lines := strings.Split(view(), "\n")
+	sum := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "c.go now caps retries") })
+	hunk := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "@@") })
+	if sum < 0 || hunk < 0 || sum >= hunk {
+		t.Errorf("want the summary of c.go on a line above the diff, got summary line %d, hunk line %d:\n%s", sum, hunk, view())
 	}
 
 	// ... ] moves the summary along with the diff, and b.go says why it was skipped
@@ -79,13 +82,13 @@ func TestSShowsTheSummaryOfTheFileUnderTheCursorBesideTheDiff(t *testing.T) {
 		t.Errorf("b.go does not say it was skipped:\n%s", view())
 	}
 
-	// ... S hides the split and shows it again without asking again, and only c.go and a.go reached an agent
+	// ... S hides the summary and shows it again without asking again, and only c.go and a.go reached an agent
 	press(m, "S")
 	if strings.Contains(view(), "skipped: generated") {
-		t.Errorf("split still shown:\n%s", view())
+		t.Errorf("summary still shown:\n%s", view())
 	}
 	press(m, "S")
 	if !strings.Contains(view(), "skipped: generated") || agent.runs != 2 {
-		t.Errorf("want the split back after 2 agent runs, got %d runs:\n%s", agent.runs, view())
+		t.Errorf("want the summary back after 2 agent runs, got %d runs:\n%s", agent.runs, view())
 	}
 }

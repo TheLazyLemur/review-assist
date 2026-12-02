@@ -11,8 +11,6 @@ import (
 	"github.com/TheLazyLemur/review-assist/internal/core/review"
 )
 
-const summaryWidth = 44
-
 // fileSummaries lives on the open PR and goes when it closes.
 type fileSummaries struct {
 	cancel  context.CancelFunc
@@ -34,7 +32,7 @@ type fileSummariesDoneMsg struct {
 }
 
 // summaryKey starts file summaries, cancels running ones, or hides and shows
-// the split without asking again. Summaries need a reading order, so with none
+// the summary without asking again. Summaries need a reading order, so with none
 // it starts one and the summaries follow it.
 func (m *Model) summaryKey() tea.Cmd {
 	p := m.pr
@@ -91,10 +89,10 @@ func (m *Model) fileSummariesDone(msg fileSummariesDoneMsg) tea.Cmd {
 
 func (p *prModel) summariesShown() bool { return p.sums != nil && p.sums.shown }
 
-// summaryPane is the split beside the diff: the summary of the file shown.
-func (m *Model) summaryPane(path string) string {
+// summary is the block above the diff: the summary of the file shown, w wide.
+func (m *Model) summary(path string, w int) string {
 	p := m.pr
-	w := summaryWidth - 2 // the border and the padding
+	w -= 2 // the border and the padding
 	body := faintStyle.Render("no summary: the file arrived after the reading order")
 	i := slices.IndexFunc(p.order.steps, func(s review.ReadingStep) bool { return s.Path == path })
 	sum, ok := p.sums.byPath[path]
@@ -108,5 +106,5 @@ func (m *Model) summaryPane(path string) string {
 	case p.sums.running:
 		body = lipgloss.NewStyle().Foreground(orange).Render(m.spinner.View() + "summarising…")
 	}
-	return lipgloss.NewStyle().Width(w).Render(faintStyle.Render("Summary") + "\n\n" + body)
+	return lipgloss.NewStyle().Width(w).Render(faintStyle.Render("Summary") + "\n" + body)
 }

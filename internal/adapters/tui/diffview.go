@@ -187,9 +187,6 @@ func (m *Model) diffWidth() int {
 	if !m.pr.hideSidebar {
 		w -= sidebarWidth + 1
 	}
-	if m.pr.summariesShown() {
-		w -= summaryWidth + 1
-	}
 	return w
 }
 
@@ -498,6 +495,13 @@ func (m *Model) diffView(w, h int) string {
 		header += faintStyle.Render("  renamed from " + f.OldPath)
 	}
 	bodyH := h - 1
+	var summary string
+	if p.summariesShown() {
+		// capped so a long summary on a short terminal still leaves the diff room
+		summary = summaryStyle.MaxHeight(max(h/3, 3)).Render(m.summary(f.Path(), dw))
+		bodyH -= lipgloss.Height(summary)
+		summary += "\n"
+	}
 
 	if p.cursor < p.scroll+2 {
 		p.scroll = max(p.cursor-2, 0)
@@ -515,12 +519,9 @@ func (m *Model) diffView(w, h int) string {
 	for i := p.scroll; i < min(p.scroll+bodyH, len(p.rows)); i++ {
 		lines = append(lines, m.renderRow(p.rows[i], i == p.cursor, i >= selA && i <= selB, dw))
 	}
-	panes := []string{fit(header, dw) + "\n" + strings.Join(lines, "\n")}
+	panes := []string{fit(header, dw) + "\n" + summary + strings.Join(lines, "\n")}
 	if !p.hideSidebar {
 		panes = slices.Insert(panes, 0, sidebarStyle.Height(h).Render(m.sidebar(h)))
-	}
-	if p.summariesShown() {
-		panes = append(panes, summaryStyle.Height(h).Render(m.summaryPane(f.Path())))
 	}
 	return lipgloss.JoinHorizontal(lipgloss.Top, panes...)
 }
