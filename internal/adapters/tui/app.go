@@ -236,6 +236,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case readingOrderMsg:
 		return m, tea.Batch(m.readingOrderDone(msg), waitAgent(msg.order.ch))
+
+	case fileSummaryMsg:
+		msg.sums.byPath[msg.sum.Path] = msg.sum
+		return m, waitAgent(msg.sums.ch)
+
+	case fileSummariesDoneMsg:
+		return m, tea.Batch(m.fileSummariesDone(msg), waitAgent(msg.sums.ch))
 	}
 
 	if m.modal != nil {

@@ -45,6 +45,8 @@ type prModel struct {
 	hideComments bool
 	hideSidebar  bool
 	order        *readingOrder
+	sums         *fileSummaries
+	sumsNext     bool // file summaries start when the reading order arrives
 
 	// agent
 	findCursor  int
@@ -338,7 +340,7 @@ func (m *Model) prHelp() string {
 		if p.selecting {
 			return helpLine("j/k", "extend", "c", "comment on range", "esc", "cancel")
 		}
-		return helpLine(append([]string{"j/k", "line", "]/[", "file", "}/{", "hunk", "O", "order", "c", "comment", "v", "select", "n/N", "finding"}, common...)...)
+		return helpLine(append([]string{"j/k", "line", "]/[", "file", "}/{", "hunk", "O", "order", "S", "summary", "c", "comment", "v", "select", "n/N", "finding"}, common...)...)
 	case tabAgent:
 		return helpLine(append([]string{"j/k", "finding", "enter", "go to line", "c", "draft comment"}, common...)...)
 	default:
