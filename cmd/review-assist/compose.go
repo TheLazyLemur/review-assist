@@ -19,6 +19,7 @@ import (
 	"github.com/TheLazyLemur/review-assist/internal/adapters/claudecode"
 	"github.com/TheLazyLemur/review-assist/internal/adapters/github"
 	"github.com/TheLazyLemur/review-assist/internal/adapters/gitrepo"
+	"github.com/TheLazyLemur/review-assist/internal/adapters/gui"
 	"github.com/TheLazyLemur/review-assist/internal/adapters/messagesapi"
 	"github.com/TheLazyLemur/review-assist/internal/adapters/tui"
 	"github.com/TheLazyLemur/review-assist/internal/adapters/typesafe"
@@ -45,6 +46,7 @@ type config struct {
 	maxTurns    int
 	concurrency int
 	target      string // optional PR argument
+	gui         bool   // a native window instead of the terminal UI
 	file        string // the config file's path, for messages
 }
 
@@ -122,6 +124,9 @@ func run(args []string) error {
 		judge,
 		cfg.maxTurns, cfg.concurrency,
 	)
+	if cfg.gui {
+		return gui.Run(gui.Deps{PRs: prs, Reviews: reviews, ModelName: modelName, Cwd: cwd, Remote: remote, OpenPR: openPR})
+	}
 	app := tui.New(tui.Deps{
 		PRs:       prs,
 		Reviews:   reviews,
@@ -221,8 +226,10 @@ func parseConfig(args []string, getenv func(string) string, configFile string) (
 	fs.StringVar(&cfg.messages.LogPath, "log", cfg.messages.LogPath, "messages-api: append one line per model call to this file (env REVIEW_ASSIST_LOG)")
 	fs.IntVar(&cfg.concurrency, "concurrency", cfg.concurrency, "max agents running at once")
 	fs.IntVar(&cfg.maxTurns, "max-turns", cfg.maxTurns, "max model turns per agent (min 4)")
+	fs.BoolVar(&cfg.gui, "gui", false, "open a native window instead of the terminal UI")
 	fs.Usage = func() {
 		fmt.Fprint(fs.Output(), `usage: review-assist [flags] [PR]
+       review-assist --gui [flags] [PR]    the same in a native window
        review-assist --init    write a first config file that uses Claude Code
 
 With no PR, lists pull requests of the repository found from the git remotes of

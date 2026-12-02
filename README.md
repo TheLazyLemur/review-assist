@@ -44,10 +44,14 @@ review-assist https://ghe.example.com/acme/widgets/pull/41
 review-assist https://bitbucket.org/acme/scheduler/pull-requests/7
 review-assist OWNER/REPO#12       # github.com
 review-assist HOST/OWNER/REPO#12  # any host
+review-assist --gui               # the same in a native window; takes any of the above
 review-assist --init              # write a first config file that uses Claude Code
 ```
 
 `--init` must be the only argument.
+
+`--gui` opens a desktop window (built with [MyGo](https://github.com/egoist/mygo),
+no webview) with the same screens, keys and flows as the terminal UI.
 
 `--init` asks for a token from `claude setup-token` and writes a config file
 that uses the `claude-code` backend. Paste a token you already have, or press
@@ -335,7 +339,7 @@ connect it to the outside; `cmd/review-assist` wires them together.
 ```
 cmd/review-assist/
   main.go          entry point: calls run()
-  compose.go       composition root: flags/env, builds adapters, starts the TUI
+  compose.go       composition root: flags/env, builds adapters, starts the TUI or the GUI
   config.go        config file: path and keys
   init.go          --init
 internal/core/                 domain core (imports no adapter)
@@ -345,6 +349,7 @@ internal/core/                 domain core (imports no adapter)
                    Service, read-only tools; ports: Backend, CodeSource/Code, Judge
 internal/adapters/
   tui/             inbound: bubbletea screens calling pr.Service and review.Service
+  gui/             inbound: the same screens and keys in a MyGo native window (--gui)
   github/          outbound pr.CodeHost over the gh CLI (github.com and GHE)
   bitbucket/       outbound pr.CodeHost over the Bitbucket Cloud REST API
   messagesapi/     outbound review.Backend: loops over the Anthropic Messages API
@@ -357,8 +362,8 @@ tools/tracker/     the issue tracker used to plan this repo (see Development)
 
 The review core has no path to the code host: `review.Service` gets a `Backend`, a
 `CodeSource` and optionally a `Judge`, and none can post. Each backend runs its own loop but may
-only call the tools the core hands it. Only the TUI calls `pr.Service` writes, and
-only after you submit or confirm.
+only call the tools the core hands it. Only the TUI and the GUI call `pr.Service`
+writes, and only after you submit or confirm.
 
 ## Not verified
 
