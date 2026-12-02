@@ -46,7 +46,7 @@ func (m *Model) readingOrderKey() tea.Cmd {
 	if o := p.order; o != nil {
 		if o.running {
 			o.cancel()
-			p.order = nil
+			p.order, p.sumsNext = nil, false
 			return m.setStatus("reading order cancelled", false)
 		}
 		o.shown = !o.shown
@@ -108,10 +108,14 @@ func (m *Model) orderRunning() string {
 	return s
 }
 
-// closePR leaves the PR screen; a running reading order dies with the PR.
+// closePR leaves the PR screen; a running reading order or file summaries
+// die with the PR.
 func (m *Model) closePR() {
 	if o := m.pr.order; o != nil && o.running {
 		o.cancel()
+	}
+	if s := m.pr.sums; s != nil && s.running {
+		s.cancel()
 	}
 	m.screen, m.pr = screenList, nil
 }
@@ -122,7 +126,7 @@ func (m *Model) readingOrderDone(msg readingOrderMsg) tea.Cmd {
 		return nil
 	}
 	if msg.err != nil {
-		p.order = nil
+		p.order, p.sumsNext = nil, false
 		return m.setStatus("reading order failed: "+msg.err.Error(), true)
 	}
 	o := msg.order
@@ -134,6 +138,9 @@ func (m *Model) readingOrderDone(msg readingOrderMsg) tea.Cmd {
 	status := fmt.Sprintf("reading order of %d files (O for path order)", len(o.steps))
 	if len(msg.res.Notes) > 0 {
 		status += ": " + strings.Join(msg.res.Notes, "; ")
+	}
+	if p.sumsNext {
+		return tea.Batch(m.setStatus(status, false), m.startSummaries())
 	}
 	return m.setStatus(status, false)
 }

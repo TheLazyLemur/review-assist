@@ -183,10 +183,14 @@ func (p *prModel) selectFile(i int) {
 }
 
 func (m *Model) diffWidth() int {
-	if m.pr.hideSidebar {
-		return m.width
+	w := m.width
+	if !m.pr.hideSidebar {
+		w -= sidebarWidth + 1
 	}
-	return m.width - sidebarWidth - 1
+	if m.pr.summariesShown() {
+		w -= summaryWidth + 1
+	}
+	return w
 }
 
 func (m *Model) ensureRows() {
@@ -224,6 +228,8 @@ func (m *Model) updateDiff(key string) tea.Cmd {
 		p.stepFile(-1)
 	case "O":
 		return m.readingOrderKey()
+	case "S":
+		return m.summaryKey()
 	case "}":
 		p.jumpHunk(1)
 	case "{":
@@ -509,11 +515,14 @@ func (m *Model) diffView(w, h int) string {
 	for i := p.scroll; i < min(p.scroll+bodyH, len(p.rows)); i++ {
 		lines = append(lines, m.renderRow(p.rows[i], i == p.cursor, i >= selA && i <= selB, dw))
 	}
-	content := fit(header, dw) + "\n" + strings.Join(lines, "\n")
-	if p.hideSidebar {
-		return content
+	panes := []string{fit(header, dw) + "\n" + strings.Join(lines, "\n")}
+	if !p.hideSidebar {
+		panes = slices.Insert(panes, 0, sidebarStyle.Height(h).Render(m.sidebar(h)))
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Top, sidebarStyle.Height(h).Render(m.sidebar(h)), content)
+	if p.summariesShown() {
+		panes = append(panes, summaryStyle.Height(h).Render(m.summaryPane(f.Path())))
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, panes...)
 }
 
 func (m *Model) renderRow(r diffRow, cursor, selected bool, w int) string {
