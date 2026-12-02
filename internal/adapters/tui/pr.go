@@ -44,6 +44,9 @@ type prModel struct {
 	anchor       int
 	hideComments bool
 	hideSidebar  bool
+	order        *readingOrder
+	sums         *fileSummaries
+	sumsNext     bool // file summaries start when the reading order arrives
 
 	// agent
 	findCursor  int
@@ -86,14 +89,14 @@ func (m *Model) updatePR(key string) tea.Cmd {
 			p.selecting = false
 			return nil
 		}
-		m.screen, m.pr = screenList, nil
+		m.closePR()
 		return nil
 	case "esc":
 		if p.selecting {
 			p.selecting = false
 			return nil
 		}
-		m.screen, m.pr = screenList, nil
+		m.closePR()
 		return nil
 	case "1":
 		p.tab = tabOverview
@@ -288,7 +291,13 @@ func (m *Model) deletePRCommentMenu(mine []pr.Comment) *menuModal {
 func (m *Model) prView(w, h int) string {
 	p := m.pr
 	var tabs []string
+	if p.tab == tabDiff && p.order != nil {
+		p.order.unseen = false
+	}
 	for i, name := range tabNames {
+		if i == tabDiff {
+			name += m.orderBadge()
+		}
 		if i == tabAgent {
 			if r := m.agentRunFor(p.number); r != nil {
 				name += " " + r.badge()
@@ -331,7 +340,7 @@ func (m *Model) prHelp() string {
 		if p.selecting {
 			return helpLine("j/k", "extend", "c", "comment on range", "esc", "cancel")
 		}
-		return helpLine(append([]string{"j/k", "line", "]/[", "file", "}/{", "hunk", "c", "comment", "v", "select", "n/N", "finding"}, common...)...)
+		return helpLine(append([]string{"j/k", "line", "]/[", "file", "}/{", "hunk", "O", "order", "S", "summary", "c", "comment", "v", "select", "n/N", "finding"}, common...)...)
 	case tabAgent:
 		return helpLine(append([]string{"j/k", "finding", "enter", "go to line", "c", "draft comment"}, common...)...)
 	default:

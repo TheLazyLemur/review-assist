@@ -39,6 +39,7 @@ var (
 	activeTab     = lipgloss.NewStyle().Padding(0, 1).Foreground(lipgloss.Color("#FAFAFA")).Background(purple).Bold(true)
 	modalStyle    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(purple).Padding(0, 1)
 	sidebarStyle  = lipgloss.NewStyle().BorderStyle(lipgloss.NormalBorder()).BorderRight(true).BorderForeground(grey)
+	summaryStyle  = lipgloss.NewStyle().BorderStyle(lipgloss.NormalBorder()).BorderLeft(true).BorderForeground(grey).PaddingLeft(1)
 )
 
 func severityColor(sev string) color.Color {
